@@ -237,6 +237,36 @@
             border-color: #1e2328;
             background: #f5f5f5;
         }
+        .preset-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .preset-del {
+            position: absolute;
+            top: -5px; right: -5px;
+            width: 16px; height: 16px;
+            border-radius: 50%;
+            background: #aaa; color: #fff;
+            border: none; cursor: pointer;
+            font-size: 10px; line-height: 16px;
+            text-align: center; padding: 0;
+            display: none;
+        }
+        .preset-wrap:hover .preset-del { display: block; }
+        .preset-del:hover { background: #e53e3e; }
+        .btn-preset-add {
+            padding: 5px 12px;
+            border: 1.5px dashed #ccc;
+            border-radius: 20px;
+            background: transparent;
+            font-size: 12px;
+            font-family: inherit;
+            color: #aaa;
+            cursor: pointer;
+            transition: border-color .15s, color .15s;
+        }
+        .btn-preset-add:hover { border-color: #712f8e; color: #712f8e; }
 
         /* ── Utility ── */
         .hidden { display: none !important; }
@@ -674,8 +704,8 @@
                    placeholder="貼上 Google Sheet 分享連結，例如 https://docs.google.com/spreadsheets/d/..." />
             <button class="btn btn-dark" onclick="loadSheet()">載入清單</button>
         </div>
-        <div id="presets-row" class="presets-row hidden">
-            <span class="presets-label">快速載入：</span>
+        <div id="presets-row" class="presets-row">
+            <span class="presets-label">常用清單：</span>
         </div>
         <div id="load-msg" class="hidden"></div>
         <div class="msg msg-info" style="margin-top:12px; font-size:12.5px;">
@@ -791,21 +821,32 @@
 
 
 <script>
-// ── Preset Sheets（在這裡新增/修改場地清單）──
-const PRESETS = [
-    { name: '台鋁場商品清單', url: 'https://docs.google.com/spreadsheets/d/1AK38kmcGinrlYG2QjKK1yVMI_Xt1njT3slmlo0ecDlg/edit?gid=0#gid=0' },
-];
-
 // ── State ──
 let sheetHeaders = [];
 let sheetRows    = [];
 let mappedItems  = [];
 
-// ── Render preset buttons on page load ──
-(function renderPresets() {
-    if (!PRESETS.length) return;
-    const row = document.getElementById('presets-row');
-    PRESETS.forEach(p => {
+// ── Presets（localStorage，原始碼不含任何網址）──
+const PRESET_KEY = 'ptp_presets';
+
+function getPresets() {
+    try { return JSON.parse(localStorage.getItem(PRESET_KEY)) || []; }
+    catch { return []; }
+}
+
+function savePresets(list) {
+    localStorage.setItem(PRESET_KEY, JSON.stringify(list));
+}
+
+function renderPresets() {
+    const list = getPresets();
+    const row  = document.getElementById('presets-row');
+    row.querySelectorAll('.preset-wrap, .btn-preset-add').forEach(el => el.remove());
+
+    list.forEach((p, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'preset-wrap';
+
         const btn = document.createElement('button');
         btn.className = 'btn-preset';
         btn.textContent = p.name;
@@ -813,10 +854,46 @@ let mappedItems  = [];
             document.getElementById('sheet-url').value = p.url;
             loadSheet();
         };
-        row.appendChild(btn);
+
+        const del = document.createElement('button');
+        del.className = 'preset-del';
+        del.innerHTML = '&times;';
+        del.title = '刪除';
+        del.onclick = e => {
+            e.stopPropagation();
+            const updated = getPresets();
+            updated.splice(i, 1);
+            savePresets(updated);
+            renderPresets();
+        };
+
+        wrap.appendChild(btn);
+        wrap.appendChild(del);
+        row.appendChild(wrap);
     });
-    row.classList.remove('hidden');
-})();
+
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn-preset-add';
+    addBtn.textContent = '＋ 儲存常用清單';
+    addBtn.onclick = addPreset;
+    row.appendChild(addBtn);
+}
+
+function addPreset() {
+    const url = document.getElementById('sheet-url').value.trim();
+    if (!url) {
+        alert('請先在上方輸入 Google Sheet 網址，再儲存為常用清單。');
+        return;
+    }
+    const name = prompt('為這份清單取個名稱：');
+    if (!name || !name.trim()) return;
+    const list = getPresets();
+    list.push({ name: name.trim(), url });
+    savePresets(list);
+    renderPresets();
+}
+
+renderPresets();
 
 // ── Sheet URL helpers ──
 function parseSheetId(url) {
