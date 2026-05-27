@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>價格牌列印工具</title>
+    <style>
+        /* ── Reset & Base ── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC",
+                         "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            background: #f2f3f5;
+            color: #222;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        /* ── App Header ── */
+        .app-header {
+            background: #1e2328;
+            color: #fff;
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 2.5px solid #712f8e;
+        }
+        .brand-name {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #fff;
+        }
+        .brand-x { color: #f19ec2; }
+        .brand-divider {
+            color: rgba(255,255,255,0.2);
+            font-weight: 300;
+        }
+        .brand-tool {
+            font-size: 13px;
+            color: rgba(255,255,255,0.5);
+            font-weight: 400;
+        }
+
+        /* ── Content ── */
+        .app-body {
+            max-width: 900px;
+            margin: 28px auto;
+            padding: 0 16px;
+        }
+
+        /* ── Sections ── */
+        .section {
+            background: white;
+            border-radius: 10px;
+            padding: 22px 26px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+        }
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 16px;
+        }
+
+        /* ── URL Row ── */
+        .url-row { display: flex; gap: 8px; }
+        .url-input {
+            flex: 1;
+            padding: 9px 13px;
+            border: 1.5px solid #ddd;
+            border-radius: 7px;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color .2s;
+        }
+        .url-input:focus { border-color: #1e2328; }
+
+        /* ── Buttons ── */
+        .btn {
+            padding: 9px 20px;
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-family: inherit;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background .15s;
+            white-space: nowrap;
+        }
+        .btn-dark    { background: #1e2328; color: #fff; }
+        .btn-dark:hover { background: #0e1114; }
+        .btn-ghost   { background: #ebebeb; color: #333; }
+        .btn-ghost:hover { background: #ddd; }
+        .btn-green   { background: #00b884; color: #fff; font-size: 15px; padding: 10px 26px; }
+        .btn-green:hover { background: #009e71; }
+        .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+        /* ── Messages ── */
+        .msg {
+            padding: 9px 14px;
+            border-radius: 7px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        .msg-error   { background: #fff0f0; color: #c0392b; border: 1px solid #fcc; }
+        .msg-info    { background: #f0f7ff; color: #2471a3; border: 1px solid #bee3f8; }
+        .msg-success { background: #f0fff8; color: #1a7a52; border: 1px solid #b2dfcf; }
+
+        /* ── Column Mapping ── */
+        .col-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: 14px;
+        }
+        .col-item label {
+            display: block;
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        .col-item select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1.5px solid #ddd;
+            border-radius: 7px;
+            font-size: 14px;
+            font-family: inherit;
+            background: white;
+            outline: none;
+        }
+        .badge-required {
+            background: #e74c3c;
+            color: white;
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            margin-left: 5px;
+            vertical-align: middle;
+        }
+        .badge-optional {
+            background: #aaa;
+            color: white;
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            margin-left: 5px;
+            vertical-align: middle;
+        }
+
+        /* ── Items Table ── */
+        .table-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .select-all-label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .items-count { font-size: 13px; color: #999; }
+
+        .table-wrap {
+            max-height: 420px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: #f7f7f7;
+            padding: 10px 13px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            color: #777;
+            border-bottom: 1px solid #eee;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+        tbody tr { border-bottom: 1px solid #f3f3f3; transition: background .1s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: #fafafa; }
+        tbody tr.selected { background: #f0f8ff; }
+        tbody td { padding: 10px 13px; font-size: 14px; }
+        td.cb-cell { width: 42px; text-align: center; }
+        input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #1e2328; }
+        .strike { text-decoration: line-through; color: #bbb; }
+
+        /* ── Action Bar ── */
+        .action-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 16px 0 2px;
+        }
+        .sel-count { font-size: 13px; color: #888; }
+
+        /* ── Preset Buttons ── */
+        .presets-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .presets-label {
+            font-size: 12px;
+            color: #999;
+            white-space: nowrap;
+        }
+        .btn-preset {
+            padding: 5px 13px;
+            border: 1.5px solid #d0d0d0;
+            border-radius: 20px;
+            background: white;
+            font-size: 13px;
+            font-family: inherit;
+            color: #333;
+            cursor: pointer;
+            transition: border-color .15s, background .15s;
+        }
+        .btn-preset:hover {
+            border-color: #1e2328;
+            background: #f5f5f5;
+        }
+
+        /* ── Utility ── */
+        .hidden { display: none !important; }
+
+        /* ═══════════════════════════════════════
+           PRINT VIEW
+        ═══════════════════════════════════════ */
+        #print-view { display: none; }
+
+        body.show-print .app-header,
+        body.show-print .app-body { display: none; }
+
+        body.show-print #print-view { display: block; }
+
+        /* Controls bar (screen only) */
+        .print-controls {
+            background: #1e2328;
+            color: #fff;
+            padding: 11px 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .print-controls .print-info {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        /* Grey background simulating print table */
+        .a4-preview {
+            background: #707070;
+            min-height: calc(100vh - 52px);
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* One A4 sheet */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            padding: 20mm;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 24px rgba(0,0,0,.45);
+            /* keep tags from flowing outside page on screen */
+            overflow: hidden;
+        }
+
+        /* ── Tag Grid ── */
+        .tag-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 60mm);
+            justify-content: center;
+        }
+
+        /* ── Single Price Tag: 60mm × 40mm landscape ── */
+        .tag {
+            width: 60mm;
+            height: 40mm;
+            padding: 3mm 4mm;
+            box-sizing: border-box;
+            border: 0.5px solid #c8c8c8;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            overflow: hidden;
+        }
+        .tag.empty-slot { border-color: transparent; }
+
+        .tag .t-brand {
+            font-size: 9pt;
+            color: #555;
+            line-height: 1.3;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex-shrink: 0;
+        }
+
+        .tag .t-name-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .tag .t-name {
+            font-size: 11pt;
+            font-weight: 700;
+            line-height: 1.3;
+            word-break: normal;
+            overflow-wrap: break-word;
+        }
+
+        .tag .t-desc {
+            font-size: 10pt;
+            color: #555;
+            line-height: 1.3;
+            word-break: normal;
+            overflow-wrap: break-word;
+            margin-top: 1mm;
+        }
+
+        .tag .t-prices {
+            display: flex;
+            align-items: flex-end;
+            flex-shrink: 0;
+        }
+
+        .tag .t-orig-row {
+            display: flex;
+            align-items: baseline;
+            gap: 1mm;
+        }
+
+        .tag .t-sale-row {
+            display: flex;
+            align-items: baseline;
+            gap: 1mm;
+            margin-left: auto;
+        }
+
+        .tag .t-label-sm {
+            font-size: 6.5pt;
+            color: #999;
+            flex-shrink: 0;
+        }
+
+        .tag .t-original {
+            font-size: 8pt;
+            text-decoration: line-through;
+            color: #aaa;
+            white-space: nowrap;
+        }
+
+        .tag .t-sale {
+            font-size: 16pt;
+            font-weight: 700;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        /* ═══════════════════════════════════════
+           @MEDIA PRINT
+        ═══════════════════════════════════════ */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 20mm;
+            }
+
+            body { background: white; }
+
+            .print-controls { display: none !important; }
+
+            .a4-preview {
+                background: white;
+                padding: 0;
+                min-height: unset;
+            }
+
+            .a4-page {
+                padding: 0;
+                margin: 0;
+                width: 100%;
+                min-height: unset;
+                box-shadow: none;
+                page-break-after: always;
+            }
+
+            .a4-page:last-child { page-break-after: auto; }
+
+            .tag { border-color: #bbb; }
+            .tag.empty-slot { border: none; }
+            .tag .editable:hover,
+            .tag .editable:focus { background: none; box-shadow: none; outline: none; }
+        }
+
+        /* ── Theme Selector UI ── */
+        .theme-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .theme-label { font-size: 13px; color: #666; }
+        .theme-option {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 13px;
+            border: 1.5px solid #ddd;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: border-color .15s, background .15s;
+            user-select: none;
+        }
+        .theme-option:has(input:checked) {
+            border-color: #1e2328;
+            background: #efefef;
+        }
+        .theme-option input { display: none; }
+        .theme-swatch {
+            width: 11px; height: 11px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .theme-swatch-bw    { background: linear-gradient(135deg, #333 50%, #ddd 50%); }
+        .theme-swatch-color { background: linear-gradient(135deg, #712f8e 50%, #f19ec2 50%); }
+
+        /* ── B&W: empty brand placeholder keeps layout space ── */
+        .t-brand-empty { visibility: hidden; }
+
+        /* ── Color Theme ── */
+        .tag.theme-color {
+            border-color: #712f8e;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .tag.theme-color.empty-slot { border: none; }
+
+        /* Brand bar: colored when brand present */
+        .tag.theme-color .t-brand {
+            background: #712f8e;
+            color: white;
+            font-weight: 600;
+            padding: 2mm 4mm;
+            margin: -3mm -4mm 2mm -4mm;
+        }
+        /* Brand bar: thin accent stripe when no brand */
+        .tag.theme-color .t-brand-empty {
+            visibility: visible;
+            background: #712f8e;
+            height: 2.5mm;
+            padding: 0;
+            font-size: 0;
+            margin: -3mm -4mm 2mm -4mm;
+        }
+
+        /* Price area: light pink tint */
+        .tag.theme-color .t-prices {
+            background: rgba(241, 158, 194, 0.18);
+            margin: 1mm -4mm -3mm -4mm;
+            padding: 1.5mm 4mm;
+        }
+        /* Sale price in primary purple */
+        .tag.theme-color .t-sale     { color: #712f8e; }
+        .tag.theme-color .t-label-sm { color: #888; }
+
+        /* ── Large Tag: 74mm × 105mm portrait ── */
+        .tag.size-large {
+            width: 74mm;
+            height: 105mm;
+            padding: 7mm 5mm;
+            justify-content: space-between; /* distribute whitespace evenly between elements */
+        }
+        /* Product name: top, prominent */
+        .tag.size-large .t-name {
+            font-size: 16pt;
+            flex-shrink: 0;
+        }
+        .tag.size-large .t-sale     { font-size: 20pt; }
+        .tag.size-large .t-original { font-size: 10pt; }
+        .tag.size-large .t-label-sm { font-size: 8pt; }
+
+        /* Middle row: desc (left) + image (right) */
+        .t-middle {
+            display: flex;
+            gap: 3mm;
+            overflow: hidden;
+        }
+        /* In large tag: natural height (don't grow to fill all spare space) */
+        .tag.size-large .t-middle {
+            flex: 0 1 auto;
+            min-height: 26mm; /* at least as tall as the square image */
+        }
+        .t-middle .t-desc {
+            flex: 1;
+            font-size: 11pt;
+            color: #444;
+            line-height: 1.4;
+            word-break: normal;
+            overflow-wrap: break-word;
+            overflow: hidden;
+            align-self: flex-start;
+        }
+        /* Small square image on the right */
+        .t-middle .t-img-area {
+            width: 26mm;
+            height: auto;
+            aspect-ratio: 1;
+            flex-shrink: 0;
+            margin-bottom: 0;
+            align-self: flex-start;
+        }
+
+        /* Override color theme margins for 7mm top/bottom padding */
+        .tag.size-large.theme-color .t-brand {
+            padding: 2.5mm 5mm;
+            margin: -7mm -5mm 0 -5mm;
+        }
+        .tag.size-large.theme-color .t-brand-empty {
+            height: 3mm;
+            padding: 0;
+            margin: -7mm -5mm 0 -5mm;
+        }
+        .tag.size-large.theme-color .t-prices {
+            margin: 0 -5mm -7mm -5mm;
+            padding: 2mm 5mm;
+        }
+
+        /* ── Image Area ── */
+        .t-img-area {
+            width: 100%;
+            height: 38mm;
+            flex-shrink: 0;
+            margin-bottom: 2mm;
+            border-radius: 1.5mm;
+            overflow: hidden;
+            cursor: pointer;
+            position: relative;
+        }
+        .t-img-area img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            pointer-events: none;
+        }
+        /* Placeholder: invisible by default so it won't print */
+        .t-img-placeholder {
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            border-radius: 1.5mm;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5mm;
+            transition: background .15s;
+        }
+        /* Hide camera icon and text by default */
+        .t-img-placeholder > span { display: none; }
+        /* On hover (screen only): show subtle cue */
+        .t-img-area:hover .t-img-placeholder {
+            background: rgba(0,0,0,0.05);
+        }
+        .t-img-area:hover .t-img-placeholder > span {
+            display: block;
+            font-size: 8pt;
+            color: #bbb;
+            text-align: center;
+        }
+
+        /* Name + middle grouped together (name stays close to description) */
+        .t-content-area {
+            display: flex;
+            flex-direction: column;
+            gap: 2mm;
+            flex: 0 1 auto;
+            overflow: hidden;
+        }
+        /* "更換" overlay on existing image */
+        .t-img-area:has(img)::after {
+            content: '更換照片';
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0);
+            color: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9pt;
+            font-weight: 600;
+            transition: background .15s, color .15s;
+            pointer-events: none;
+        }
+        .t-img-area:has(img):hover::after {
+            background: rgba(0,0,0,0.32);
+            color: white;
+        }
+
+        /* Large grid: 2 cols × 2 rows per A4 */
+        .tag-grid-large {
+            display: grid;
+            grid-template-columns: repeat(2, 74mm);
+            justify-content: center;
+        }
+
+        @media print {
+            .t-img-area::after          { display: none; }
+            .t-img-area:has(img)::after { display: none; }
+            /* Ensure placeholder is completely invisible when printed */
+            .t-img-placeholder,
+            .t-img-placeholder > span   { display: none !important; }
+        }
+
+        /* ── Editable tag fields ── */
+        .tag .editable {
+            border-radius: 2px;
+            transition: background .12s, box-shadow .12s;
+            cursor: text;
+        }
+        .tag .editable:hover {
+            background: rgba(50, 100, 255, 0.06);
+        }
+        .tag .editable:focus {
+            outline: none;
+            background: rgba(50, 100, 255, 0.09);
+            box-shadow: 0 0 0 1.5px rgba(50, 100, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══════════ APP UI ══════════ -->
+<header class="app-header">
+    <span class="brand-name">HAHA <span class="brand-x">✕</span> n:shop</span>
+    <span class="brand-divider">|</span>
+    <span class="brand-tool">價格牌列印工具</span>
+</header>
+
+<div class="app-body">
+
+    <!-- Step 1: Load Sheet -->
+    <div class="section">
+        <div class="section-title">Step 1 &mdash; 連結 Google Sheet</div>
+        <div class="url-row">
+            <input type="text" id="sheet-url" class="url-input"
+                   placeholder="貼上 Google Sheet 分享連結，例如 https://docs.google.com/spreadsheets/d/..." />
+            <button class="btn btn-dark" onclick="loadSheet()">載入清單</button>
+        </div>
+        <div id="presets-row" class="presets-row hidden">
+            <span class="presets-label">快速載入：</span>
+        </div>
+        <div id="load-msg" class="hidden"></div>
+        <div class="msg msg-info" style="margin-top:12px; font-size:12.5px;">
+            &#9432;&nbsp; Google Sheet 需設定「<strong>知道連結的人均可檢視</strong>」才能正常載入。
+            若要使用特定工作表，請直接複製該工作表的網址（包含 <code>gid=...</code>）。
+        </div>
+    </div>
+
+    <!-- Step 2: Column Mapping -->
+    <div id="step-colmap" class="section hidden">
+        <div class="section-title">Step 2 &mdash; 對應欄位</div>
+        <div class="col-grid">
+            <div class="col-item">
+                <label>商品名稱 <span class="badge-required">必填</span></label>
+                <select id="col-name"></select>
+            </div>
+            <div class="col-item">
+                <label>售價 <span class="badge-required">必填</span></label>
+                <select id="col-sale"></select>
+            </div>
+            <div class="col-item">
+                <label>品牌名稱 <span class="badge-optional">選填</span></label>
+                <select id="col-brand"></select>
+            </div>
+            <div class="col-item">
+                <label>定價（劃掉用）<span class="badge-optional">選填</span></label>
+                <select id="col-original"></select>
+            </div>
+            <div class="col-item">
+                <label>描述 <span class="badge-optional">選填</span></label>
+                <select id="col-desc"></select>
+            </div>
+            <div class="col-item">
+                <label>圖片網址 <span class="badge-optional">選填</span></label>
+                <select id="col-img"></select>
+            </div>
+        </div>
+        <button class="btn btn-dark" style="margin-top:16px" onclick="applyMapping()">確認欄位，載入商品清單</button>
+    </div>
+
+    <!-- Step 3: Select Items -->
+    <div id="step-items" class="section hidden">
+        <div class="section-title">Step 3 &mdash; 勾選要列印的商品</div>
+        <div class="table-topbar">
+            <label class="select-all-label">
+                <input type="checkbox" id="select-all" onchange="toggleSelectAll(this.checked)" />
+                全選 / 取消全選
+            </label>
+            <span class="items-count" id="items-count">載入中…</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="cb-cell"></th>
+                        <th id="th-brand" class="hidden">品牌</th>
+                        <th>商品名稱</th>
+                        <th id="th-desc" class="hidden">描述</th>
+                        <th id="th-original" class="hidden">定價</th>
+                        <th>售價</th>
+                        <th id="th-img" class="hidden">圖片</th>
+                    </tr>
+                </thead>
+                <tbody id="items-body"></tbody>
+            </table>
+        </div>
+        <div class="action-bar">
+            <div class="theme-selector">
+                <span class="theme-label">尺寸：</span>
+                <label class="theme-option">
+                    <input type="radio" name="tag-size" value="small" checked>
+                    橫式 4×6 cm
+                </label>
+                <label class="theme-option">
+                    <input type="radio" name="tag-size" value="large">
+                    直式 7.4×10.5 cm
+                </label>
+            </div>
+            <div class="theme-selector">
+                <span class="theme-label">版本：</span>
+                <label class="theme-option">
+                    <input type="radio" name="tag-theme" value="bw" checked>
+                    <span class="theme-swatch theme-swatch-bw"></span>黑白
+                </label>
+                <label class="theme-option">
+                    <input type="radio" name="tag-theme" value="color">
+                    <span class="theme-swatch theme-swatch-color"></span>彩色
+                </label>
+            </div>
+            <button class="btn btn-green" onclick="generateTags()">產生價格牌預覽</button>
+            <span class="sel-count" id="sel-count">已選 0 項</span>
+        </div>
+    </div>
+
+</div><!-- /.app-body -->
+
+
+<!-- ══════════ PRINT VIEW ══════════ -->
+<div id="print-view">
+
+    <div class="print-controls">
+        <span class="print-info" id="print-info">準備列印…</span>
+        <span style="font-size:12px;color:#aaa;">&#9998; 可直接點擊商品名稱編輯，按 Enter 換行</span>
+        <button class="btn btn-ghost" onclick="closePrintView()">&#8592; 返回選品</button>
+        <button class="btn btn-green" onclick="window.print()">&#128424; 列印</button>
+    </div>
+
+    <div class="a4-preview" id="a4-preview">
+        <!-- A4 pages injected by JS -->
+    </div>
+
+</div>
+
+
+<script>
+// ── Preset Sheets（在這裡新增/修改場地清單）──
+const PRESETS = [
+    { name: '台鋁場商品清單', url: 'https://docs.google.com/spreadsheets/d/1AK38kmcGinrlYG2QjKK1yVMI_Xt1njT3slmlo0ecDlg/edit?gid=0#gid=0' },
+];
+
+// ── State ──
+let sheetHeaders = [];
+let sheetRows    = [];
+let mappedItems  = [];
+
+// ── Render preset buttons on page load ──
+(function renderPresets() {
+    if (!PRESETS.length) return;
+    const row = document.getElementById('presets-row');
+    PRESETS.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-preset';
+        btn.textContent = p.name;
+        btn.onclick = () => {
+            document.getElementById('sheet-url').value = p.url;
+            loadSheet();
+        };
+        row.appendChild(btn);
+    });
+    row.classList.remove('hidden');
+})();
+
+// ── Sheet URL helpers ──
+function parseSheetId(url) {
+    const m = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+    return m ? m[1] : null;
+}
+function parseGid(url) {
+    const m = url.match(/[#&?]gid=(\d+)/);
+    return m ? m[1] : null;
+}
+function parseCSV(text) {
+    const rows = [];
+    const n = text.length;
+    let i = 0;
+    while (i < n) {
+        const row = [];
+        while (true) {
+            let cell = '';
+            if (i < n && text[i] === '"') {
+                i++;
+                while (i < n) {
+                    if (text[i] === '"' && i + 1 < n && text[i + 1] === '"') { cell += '"'; i += 2; }
+                    else if (text[i] === '"') { i++; break; }
+                    else cell += text[i++];
+                }
+            } else {
+                while (i < n && text[i] !== ',' && text[i] !== '\r' && text[i] !== '\n') cell += text[i++];
+            }
+            row.push(cell);
+            if (i >= n || text[i] === '\r' || text[i] === '\n') break;
+            if (text[i] === ',') i++;
+        }
+        if (i < n && text[i] === '\r') i++;
+        if (i < n && text[i] === '\n') i++;
+        if (row.some(c => c.trim())) rows.push(row);
+    }
+    return rows;
+}
+
+// ── Load Sheet ──
+async function loadSheet() {
+    const url   = document.getElementById('sheet-url').value.trim();
+    const msgEl = document.getElementById('load-msg');
+
+    if (!url) { showMsg(msgEl, 'error', '請輸入 Google Sheet 網址'); return; }
+
+    const sheetId = parseSheetId(url);
+    if (!sheetId) { showMsg(msgEl, 'error', '無法辨識 Google Sheet 網址格式，請確認是正確的分享連結'); return; }
+
+    showMsg(msgEl, 'info', '載入中，請稍候…');
+
+    const gid = parseGid(url);
+    let csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
+    if (gid) csvUrl += `&gid=${gid}`;
+
+    try {
+        const resp = await fetch(csvUrl);
+
+        if (resp.status === 403) {
+            showMsg(msgEl, 'error', 'Google Sheet 未開放存取，請在 Google Sheet 設定「知道連結的人均可檢視」');
+            return;
+        }
+        if (!resp.ok) {
+            showMsg(msgEl, 'error', `Google 回傳錯誤 HTTP ${resp.status}`);
+            return;
+        }
+
+        const text = await resp.text();
+        const allRows = parseCSV(text);
+        if (!allRows.length) { showMsg(msgEl, 'error', 'Google Sheet 內容是空的'); return; }
+
+        sheetHeaders = allRows[0];
+        const dataRows = allRows.slice(1);
+        sheetRows = dataRows
+            .map(r => {
+                const padded = [...r, ...Array(Math.max(0, sheetHeaders.length - r.length)).fill('')];
+                return padded.slice(0, sheetHeaders.length);
+            })
+            .filter(r => r.some(c => c.trim()));
+
+        showMsg(msgEl, 'success', `✓ 成功載入 ${sheetRows.length} 筆資料`);
+        setupColumnMapping();
+
+    } catch (e) {
+        showMsg(msgEl, 'error', `載入失敗：${e.message}`);
+    }
+}
+
+// ── Column Mapping ──
+function setupColumnMapping() {
+    ['col-name','col-sale','col-brand','col-original','col-desc','col-img'].forEach(id => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = '<option value="">（不使用）</option>';
+        sheetHeaders.forEach((h, i) => {
+            sel.innerHTML += `<option value="${i}">${esc(h)}</option>`;
+        });
+    });
+
+    // Auto-detect by keyword matching
+    const detect = (...keywords) => {
+        const idx = sheetHeaders.findIndex(h =>
+            keywords.some(k => h.toLowerCase().includes(k.toLowerCase()))
+        );
+        return idx >= 0 ? String(idx) : '';
+    };
+
+    document.getElementById('col-name').value     = detect('商品名稱','商品','product','name','品名','名稱');
+    document.getElementById('col-sale').value     = detect('售價','sale','銷售','賣價','價格');
+    document.getElementById('col-brand').value    = detect('品牌','brand');
+    document.getElementById('col-original').value = detect('定價','原價','original','list','市價');
+    document.getElementById('col-desc').value     = detect('描述','description','備註','說明','desc');
+    document.getElementById('col-img').value      = detect('圖片','image','photo','照片','img','圖片網址');
+
+    document.getElementById('step-colmap').classList.remove('hidden');
+}
+
+function applyMapping() {
+    const nameIdx = document.getElementById('col-name').value;
+    const saleIdx = document.getElementById('col-sale').value;
+
+    if (nameIdx === '') { alert('請選擇「商品名稱」欄位'); return; }
+    if (saleIdx === '') { alert('請選擇「售價」欄位');     return; }
+
+    const brandIdx = document.getElementById('col-brand').value;
+    const origIdx  = document.getElementById('col-original').value;
+    const descIdx  = document.getElementById('col-desc').value;
+    const imgIdx   = document.getElementById('col-img').value;
+
+    mappedItems = sheetRows
+        .map((row, i) => ({
+            idx:      i,
+            brand:    brandIdx !== '' ? (row[+brandIdx] || '') : '',
+            name:     row[+nameIdx] || '',
+            original: origIdx  !== '' ? (row[+origIdx]  || '') : '',
+            sale:     row[+saleIdx] || '',
+            desc:     descIdx  !== '' ? (row[+descIdx]  || '') : '',
+            img:      imgIdx   !== '' ? (row[+imgIdx]   || '') : '',
+        }))
+        .filter(item => item.name.trim());
+
+    renderItemsTable(brandIdx !== '', origIdx !== '', descIdx !== '', imgIdx !== '');
+    document.getElementById('step-items').classList.remove('hidden');
+    document.getElementById('step-items').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ── Items Table ──
+function renderItemsTable(hasBrand, hasOriginal, hasDesc, hasImg) {
+    document.getElementById('th-brand').classList.toggle('hidden', !hasBrand);
+    document.getElementById('th-desc').classList.toggle('hidden', !hasDesc);
+    document.getElementById('th-original').classList.toggle('hidden', !hasOriginal);
+    document.getElementById('th-img').classList.toggle('hidden', !hasImg);
+    document.getElementById('items-count').textContent = `共 ${mappedItems.length} 個商品`;
+
+    const tbody = document.getElementById('items-body');
+    tbody.innerHTML = '';
+
+    mappedItems.forEach((item, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="cb-cell">
+                <input type="checkbox" class="item-cb" data-idx="${i}">
+            </td>
+            ${hasBrand    ? `<td>${esc(item.brand)}</td>` : ''}
+            <td>${esc(item.name)}</td>
+            ${hasDesc     ? `<td style="color:#777;font-size:13px">${esc(item.desc)}</td>` : ''}
+            ${hasOriginal ? `<td class="strike">${esc(item.original)}</td>` : ''}
+            <td><strong>${esc(item.sale)}</strong></td>
+            ${hasImg      ? `<td style="text-align:center;font-size:15px">${item.img ? '📷' : '<span style="color:#ddd">—</span>'}</td>` : ''}
+        `;
+        tr.querySelector('.item-cb').addEventListener('change', function() {
+            tr.classList.toggle('selected', this.checked);
+            updateSelCount();
+        });
+        tbody.appendChild(tr);
+    });
+
+    updateSelCount();
+}
+
+function toggleSelectAll(checked) {
+    document.querySelectorAll('.item-cb').forEach(cb => {
+        cb.checked = checked;
+        cb.closest('tr').classList.toggle('selected', checked);
+    });
+    updateSelCount();
+}
+
+function updateSelCount() {
+    const total    = document.querySelectorAll('.item-cb').length;
+    const selected = document.querySelectorAll('.item-cb:checked').length;
+    document.getElementById('sel-count').textContent = `已選 ${selected} 項`;
+
+    const allCb = document.getElementById('select-all');
+    allCb.checked       = selected === total && total > 0;
+    allCb.indeterminate = selected > 0 && selected < total;
+}
+
+// ── Generate Tags ──
+const PER_PAGE = 12; // 2 cols × 6 rows on A4 with 20mm margins
+
+function generateTags() {
+    const selected = [];
+    document.querySelectorAll('.item-cb:checked').forEach(cb => {
+        selected.push(mappedItems[+cb.dataset.idx]);
+    });
+
+    if (selected.length === 0) {
+        alert('請先勾選至少一個商品');
+        return;
+    }
+
+    const theme    = document.querySelector('input[name="tag-theme"]:checked')?.value || 'bw';
+    const size     = document.querySelector('input[name="tag-size"]:checked')?.value  || 'small';
+    const perPage  = size === 'large' ? 4 : 12;
+    const preview  = document.getElementById('a4-preview');
+    preview.innerHTML = '';
+
+    // Chunk into pages
+    for (let p = 0; p < selected.length; p += perPage) {
+        const pageTags = selected.slice(p, p + perPage);
+        const page = document.createElement('div');
+        page.className = 'a4-page';
+
+        const grid = document.createElement('div');
+        grid.className = size === 'large' ? 'tag-grid-large' : 'tag-grid';
+
+        pageTags.forEach(item =>
+            grid.appendChild(size === 'large' ? buildLargeTag(item, theme) : buildTag(item, theme))
+        );
+
+        // Fill empty slots so grid lines stay consistent on last page
+        const remaining = perPage - pageTags.length;
+        for (let i = 0; i < remaining; i++) {
+            const empty = document.createElement('div');
+            empty.className = `tag${size === 'large' ? ' size-large' : ''} empty-slot${theme === 'color' ? ' theme-color' : ''}`;
+            grid.appendChild(empty);
+        }
+
+        page.appendChild(grid);
+        preview.appendChild(page);
+    }
+
+    const pageCount = Math.ceil(selected.length / perPage);
+    document.getElementById('print-info').textContent =
+        `共 ${selected.length} 張價格牌，${pageCount} 頁 A4（每頁最多 ${PER_PAGE} 張）`;
+
+    document.body.classList.add('show-print');
+    window.scrollTo(0, 0);
+}
+
+function buildTag(item, theme = 'bw') {
+    const div = document.createElement('div');
+    div.className = theme === 'color' ? 'tag theme-color' : 'tag';
+
+    // Brand row
+    const brandEl = document.createElement('div');
+    brandEl.className = 't-brand';
+    if (item.brand && item.brand.trim()) {
+        brandEl.textContent = item.brand;
+    } else {
+        brandEl.classList.add('t-brand-empty');
+        brandEl.textContent = ' ';
+    }
+    div.appendChild(brandEl);
+
+    // Product name + description wrapper
+    const nameArea = document.createElement('div');
+    nameArea.className = 't-name-area';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 't-name editable';
+    nameEl.contentEditable = 'true';
+    nameEl.textContent = item.name;
+    nameArea.appendChild(nameEl);
+
+    if (item.desc && item.desc.trim()) {
+        const descEl = document.createElement('div');
+        descEl.className = 't-desc editable';
+        descEl.contentEditable = 'true';
+        descEl.textContent = item.desc;
+        nameArea.appendChild(descEl);
+    }
+
+    div.appendChild(nameArea);
+
+    // Prices section
+    const priceSection = document.createElement('div');
+    priceSection.className = 't-prices';
+
+    if (item.original && item.original.trim()) {
+        const origRow = document.createElement('div');
+        origRow.className = 't-orig-row';
+        origRow.innerHTML = `<span class="t-label-sm">定價</span><span class="t-original">${esc(item.original)}</span>`;
+        priceSection.appendChild(origRow);
+    }
+
+    const saleRow = document.createElement('div');
+    saleRow.className = 't-sale-row';
+    saleRow.innerHTML = `<span class="t-label-sm">售價</span><span class="t-sale">${esc(item.sale)}</span>`;
+    priceSection.appendChild(saleRow);
+
+    div.appendChild(priceSection);
+    return div;
+}
+
+function closePrintView() {
+    document.body.classList.remove('show-print');
+}
+
+// ── Google Drive URL → direct embed URL ──
+function convertDriveUrl(url) {
+    if (!url || !url.trim()) return '';
+    // Extract file ID from various Google Drive URL formats
+    const m = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+              url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m) {
+        // Use Thumbnail API — designed for direct image embedding,
+        // more reliable than uc?export=view which may return HTML pages
+        return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800`;
+    }
+    // Not a Drive share URL — use as-is (e.g. already a direct image URL)
+    return url;
+}
+
+// ── Build large (7.4×10.5cm portrait) tag ──
+// Layout: brand bar → product name (top) → [desc | img] (middle) → prices (bottom)
+function buildLargeTag(item, theme = 'bw') {
+    const div = document.createElement('div');
+    div.className = `tag size-large${theme === 'color' ? ' theme-color' : ''}`;
+
+    // ① Brand bar (top)
+    const brandEl = document.createElement('div');
+    brandEl.className = 't-brand';
+    if (item.brand && item.brand.trim()) {
+        brandEl.textContent = item.brand;
+    } else {
+        brandEl.classList.add('t-brand-empty');
+        brandEl.textContent = ' ';
+    }
+    div.appendChild(brandEl);
+
+    // ② Content area: name + middle grouped so they stay close together
+    const contentArea = document.createElement('div');
+    contentArea.className = 't-content-area';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 't-name editable';
+    nameEl.contentEditable = 'true';
+    nameEl.textContent = item.name;
+    contentArea.appendChild(nameEl);
+
+    // ③ Middle row: description (left) + small image (right)
+    const middle = document.createElement('div');
+    middle.className = 't-middle';
+
+    // Description (left, fills remaining width)
+    const descEl = document.createElement('div');
+    descEl.className = 't-desc editable';
+    descEl.contentEditable = 'true';
+    descEl.textContent = item.desc && item.desc.trim() ? item.desc : '';
+    middle.appendChild(descEl);
+
+    // Image area (right, small square)
+    const imgArea = document.createElement('div');
+    imgArea.className = 't-img-area';
+    const directUrl = convertDriveUrl(item.img);
+    if (directUrl) {
+        const img = document.createElement('img');
+        img.src = directUrl;
+        img.alt = item.name;
+        img.addEventListener('error', () => {
+            imgArea.innerHTML = '';
+            imgArea.appendChild(makePlaceholder());
+        });
+        imgArea.appendChild(img);
+    } else {
+        imgArea.appendChild(makePlaceholder());
+    }
+    middle.appendChild(imgArea);
+    contentArea.appendChild(middle);
+    div.appendChild(contentArea);
+
+    // ④ Prices (bottom)
+    const priceSection = document.createElement('div');
+    priceSection.className = 't-prices';
+    if (item.original && item.original.trim()) {
+        const origRow = document.createElement('div');
+        origRow.className = 't-orig-row';
+        origRow.innerHTML = `<span class="t-label-sm">定價</span><span class="t-original">${esc(item.original)}</span>`;
+        priceSection.appendChild(origRow);
+    }
+    const saleRow = document.createElement('div');
+    saleRow.className = 't-sale-row';
+    saleRow.innerHTML = `<span class="t-label-sm">售價</span><span class="t-sale">${esc(item.sale)}</span>`;
+    priceSection.appendChild(saleRow);
+    div.appendChild(priceSection);
+
+    return div;
+}
+
+// ── Image placeholder element ──
+function makePlaceholder() {
+    const ph = document.createElement('div');
+    ph.className = 't-img-placeholder';
+    ph.innerHTML = `<span style="font-size:16pt">📷</span><span>點擊上傳照片</span>`;
+    return ph;
+}
+
+// ── Trigger file picker to upload/replace an image ──
+function triggerImageUpload(imgArea) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = function () {
+        const file = this.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            imgArea.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            imgArea.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+    };
+    input.click();
+}
+
+// ── Helpers ──
+function showMsg(el, type, text) {
+    el.className = `msg msg-${type}`;
+    el.textContent = text;
+    el.classList.remove('hidden');
+}
+
+function esc(s) {
+    return (s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+// Enter key to load sheet
+document.getElementById('sheet-url').addEventListener('keydown', e => {
+    if (e.key === 'Enter') loadSheet();
+});
+
+// Enter in editable tag fields → insert <br> instead of creating new block element
+document.getElementById('a4-preview').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.isContentEditable) {
+        e.preventDefault();
+        document.execCommand('insertLineBreak');
+    }
+});
+
+// Click on image area → open file picker (upload or replace)
+document.getElementById('a4-preview').addEventListener('click', e => {
+    const imgArea = e.target.closest('.t-img-area');
+    if (!imgArea) return;
+    if (e.target.isContentEditable) return;
+    triggerImageUpload(imgArea);
+});
+</script>
+</body>
+</html>
