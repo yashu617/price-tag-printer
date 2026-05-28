@@ -365,8 +365,16 @@
             overflow-wrap: break-word;
         }
 
-        .tag .t-desc {
+        .tag .t-spec {
             font-size: 10pt;
+            color: #444;
+            line-height: 1.3;
+            word-break: normal;
+            overflow-wrap: break-word;
+            margin-top: 0.5mm;
+        }
+        .tag .t-desc {
+            font-size: 9pt;
             color: #555;
             line-height: 1.3;
             word-break: normal;
@@ -530,9 +538,10 @@
         }
         .tag.size-large .t-brand    { font-size: 12pt; }
         .tag.size-large .t-name     { font-size: 16pt; flex-shrink: 0; }
-        .tag.size-large .t-sale     { font-size: 20pt; color: #712f8e; }
-        .tag.size-large .t-original { font-size: 10pt; }
-        .tag.size-large .t-label-sm { font-size: 8pt; }
+        .tag.size-large .t-spec     { font-size: 13pt; flex-shrink: 0; }
+        .tag.size-large .t-sale     { font-size: 24pt; color: #712f8e; }
+        .tag.size-large .t-original { font-size: 12pt; }
+        .tag.size-large .t-label-sm { font-size: 10pt; }
 
         /* Body row: desc fills left, right-col holds image + prices */
         .t-body-row {
@@ -573,6 +582,13 @@
             flex-direction: column;
             gap: 0.5mm;
             padding-top: 2mm;
+        }
+        /* 限定價：標籤在上，數字在下，避免橫排超出欄寬 */
+        .t-price-stack .t-sale-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0;
+            margin-left: 0;
         }
 
         /* Color theme overrides for large tag brand bar */
@@ -735,6 +751,10 @@
                 <select id="col-brand"></select>
             </div>
             <div class="col-item">
+                <label>規格 <span class="badge-optional">選填</span></label>
+                <select id="col-spec"></select>
+            </div>
+            <div class="col-item">
                 <label>定價（劃掉用）<span class="badge-optional">選填</span></label>
                 <select id="col-original"></select>
             </div>
@@ -767,6 +787,7 @@
                         <th class="cb-cell"></th>
                         <th id="th-brand" class="hidden">品牌</th>
                         <th>商品名稱</th>
+                        <th id="th-spec" class="hidden">規格</th>
                         <th id="th-desc" class="hidden">描述</th>
                         <th id="th-original" class="hidden">定價</th>
                         <th>售價</th>
@@ -988,7 +1009,7 @@ async function loadSheet() {
 
 // ── Column Mapping ──
 function setupColumnMapping() {
-    ['col-name','col-sale','col-brand','col-original','col-desc','col-img'].forEach(id => {
+    ['col-name','col-sale','col-brand','col-spec','col-original','col-desc','col-img'].forEach(id => {
         const sel = document.getElementById(id);
         sel.innerHTML = '<option value="">（不使用）</option>';
         sheetHeaders.forEach((h, i) => {
@@ -1008,6 +1029,7 @@ function setupColumnMapping() {
     document.getElementById('col-sale').value     = detect('售價','sale','銷售','賣價','價格');
     document.getElementById('col-brand').value    = detect('品牌','brand');
     document.getElementById('col-original').value = detect('定價','原價','original','list','市價');
+    document.getElementById('col-spec').value     = detect('規格','spec','容量','重量','size','ml','g','入');
     document.getElementById('col-desc').value     = detect('描述','description','備註','說明','desc');
     document.getElementById('col-img').value      = detect('圖片','image','photo','照片','img','圖片網址');
 
@@ -1022,6 +1044,7 @@ function applyMapping() {
     if (saleIdx === '') { alert('請選擇「售價」欄位');     return; }
 
     const brandIdx = document.getElementById('col-brand').value;
+    const specIdx  = document.getElementById('col-spec').value;
     const origIdx  = document.getElementById('col-original').value;
     const descIdx  = document.getElementById('col-desc').value;
     const imgIdx   = document.getElementById('col-img').value;
@@ -1031,6 +1054,7 @@ function applyMapping() {
             idx:      i,
             brand:    brandIdx !== '' ? (row[+brandIdx] || '') : '',
             name:     row[+nameIdx] || '',
+            spec:     specIdx  !== '' ? (row[+specIdx]  || '') : '',
             original: origIdx  !== '' ? (row[+origIdx]  || '') : '',
             sale:     row[+saleIdx] || '',
             desc:     descIdx  !== '' ? (row[+descIdx]  || '') : '',
@@ -1038,14 +1062,15 @@ function applyMapping() {
         }))
         .filter(item => item.name.trim());
 
-    renderItemsTable(brandIdx !== '', origIdx !== '', descIdx !== '', imgIdx !== '');
+    renderItemsTable(brandIdx !== '', specIdx !== '', origIdx !== '', descIdx !== '', imgIdx !== '');
     document.getElementById('step-items').classList.remove('hidden');
     document.getElementById('step-items').scrollIntoView({ behavior: 'smooth' });
 }
 
 // ── Items Table ──
-function renderItemsTable(hasBrand, hasOriginal, hasDesc, hasImg) {
+function renderItemsTable(hasBrand, hasSpec, hasOriginal, hasDesc, hasImg) {
     document.getElementById('th-brand').classList.toggle('hidden', !hasBrand);
+    document.getElementById('th-spec').classList.toggle('hidden', !hasSpec);
     document.getElementById('th-desc').classList.toggle('hidden', !hasDesc);
     document.getElementById('th-original').classList.toggle('hidden', !hasOriginal);
     document.getElementById('th-img').classList.toggle('hidden', !hasImg);
@@ -1062,6 +1087,7 @@ function renderItemsTable(hasBrand, hasOriginal, hasDesc, hasImg) {
             </td>
             ${hasBrand    ? `<td>${esc(item.brand)}</td>` : ''}
             <td>${esc(item.name)}</td>
+            ${hasSpec     ? `<td style="color:#555;font-size:13px">${esc(item.spec)}</td>` : ''}
             ${hasDesc     ? `<td style="color:#777;font-size:13px">${esc(item.desc)}</td>` : ''}
             ${hasOriginal ? `<td class="strike">${esc(item.original)}</td>` : ''}
             <td><strong>${esc(item.sale)}</strong></td>
@@ -1173,6 +1199,14 @@ function buildTag(item, theme = 'bw') {
     nameEl.textContent = item.name;
     nameArea.appendChild(nameEl);
 
+    if (item.spec && item.spec.trim()) {
+        const specEl = document.createElement('div');
+        specEl.className = 't-spec editable';
+        specEl.contentEditable = 'true';
+        specEl.textContent = item.spec;
+        nameArea.appendChild(specEl);
+    }
+
     if (item.desc && item.desc.trim()) {
         const descEl = document.createElement('div');
         descEl.className = 't-desc editable';
@@ -1245,6 +1279,15 @@ function buildLargeTag(item, theme = 'bw') {
     nameEl.contentEditable = 'true';
     nameEl.textContent = item.name;
     div.appendChild(nameEl);
+
+    // ② Spec (optional, below name)
+    if (item.spec && item.spec.trim()) {
+        const specEl = document.createElement('div');
+        specEl.className = 't-spec editable';
+        specEl.contentEditable = 'true';
+        specEl.textContent = item.spec;
+        div.appendChild(specEl);
+    }
 
     // ③ Body row: desc (left, fills height) + right column (image + prices)
     const bodyRow = document.createElement('div');
