@@ -1230,7 +1230,7 @@ function buildTag(item, theme = 'bw') {
 
     const saleRow = document.createElement('div');
     saleRow.className = 't-sale-row';
-    saleRow.innerHTML = `<span class="t-label-sm">售價</span><span class="t-sale">${esc(item.sale)}</span>`;
+    saleRow.innerHTML = `<span class="t-label-sm">限定價</span><span class="t-sale">${esc(item.sale)}</span>`;
     priceSection.appendChild(saleRow);
 
     div.appendChild(priceSection);
