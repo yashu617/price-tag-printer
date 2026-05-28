@@ -526,29 +526,23 @@
             width: 74mm;
             height: 105mm;
             padding: 7mm 5mm;
-            justify-content: space-between; /* distribute whitespace evenly between elements */
+            gap: 2.5mm;
         }
-        /* Product name: top, prominent */
-        .tag.size-large .t-name {
-            font-size: 16pt;
-            flex-shrink: 0;
-        }
-        .tag.size-large .t-sale     { font-size: 20pt; }
+        .tag.size-large .t-brand    { font-size: 12pt; }
+        .tag.size-large .t-name     { font-size: 16pt; flex-shrink: 0; }
+        .tag.size-large .t-sale     { font-size: 20pt; color: #712f8e; }
         .tag.size-large .t-original { font-size: 10pt; }
         .tag.size-large .t-label-sm { font-size: 8pt; }
 
-        /* Middle row: desc (left) + image (right) */
-        .t-middle {
+        /* Body row: desc fills left, right-col holds image + prices */
+        .t-body-row {
             display: flex;
+            flex: 1;
             gap: 3mm;
+            min-height: 0;
             overflow: hidden;
         }
-        /* In large tag: natural height (don't grow to fill all spare space) */
-        .tag.size-large .t-middle {
-            flex: 0 1 auto;
-            min-height: 26mm; /* at least as tall as the square image */
-        }
-        .t-middle .t-desc {
+        .t-body-row .t-desc {
             flex: 1;
             font-size: 11pt;
             color: #444;
@@ -557,19 +551,31 @@
             overflow-wrap: break-word;
             white-space: pre-wrap;
             overflow: hidden;
-            align-self: flex-start;
+            align-self: stretch;
         }
-        /* Small square image on the right */
-        .t-middle .t-img-area {
+        /* Right column: image at top, prices pushed to bottom */
+        .t-right-col {
             width: 26mm;
-            height: auto;
-            aspect-ratio: 1;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .t-right-col .t-img-area {
+            width: 26mm;
+            height: 26mm;
             flex-shrink: 0;
             margin-bottom: 0;
-            align-self: flex-start;
+        }
+        /* Prices: stacked vertically, close together, pushed to bottom */
+        .t-price-stack {
+            margin-top: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5mm;
+            padding-top: 2mm;
         }
 
-        /* Override color theme margins for 7mm top/bottom padding */
+        /* Color theme overrides for large tag brand bar */
         .tag.size-large.theme-color .t-brand {
             padding: 2.5mm 5mm;
             margin: -7mm -5mm 0 -5mm;
@@ -578,10 +584,6 @@
             height: 3mm;
             padding: 0;
             margin: -7mm -5mm 0 -5mm;
-        }
-        .tag.size-large.theme-color .t-prices {
-            margin: 0 -5mm -7mm -5mm;
-            padding: 2mm 5mm;
         }
 
         /* ── Image Area ── */
@@ -1226,7 +1228,7 @@ function buildLargeTag(item, theme = 'bw') {
     const div = document.createElement('div');
     div.className = `tag size-large${theme === 'color' ? ' theme-color' : ''}`;
 
-    // ① Brand bar (top)
+    // ① Brand bar
     const brandEl = document.createElement('div');
     brandEl.className = 't-brand';
     if (item.brand && item.brand.trim()) {
@@ -1237,28 +1239,29 @@ function buildLargeTag(item, theme = 'bw') {
     }
     div.appendChild(brandEl);
 
-    // ② Content area: name + middle grouped so they stay close together
-    const contentArea = document.createElement('div');
-    contentArea.className = 't-content-area';
-
+    // ② Product name
     const nameEl = document.createElement('div');
     nameEl.className = 't-name editable';
     nameEl.contentEditable = 'true';
     nameEl.textContent = item.name;
-    contentArea.appendChild(nameEl);
+    div.appendChild(nameEl);
 
-    // ③ Middle row: description (left) + small image (right)
-    const middle = document.createElement('div');
-    middle.className = 't-middle';
+    // ③ Body row: desc (left, fills height) + right column (image + prices)
+    const bodyRow = document.createElement('div');
+    bodyRow.className = 't-body-row';
 
-    // Description (left, fills remaining width)
+    // Description — left side, stretches full height
     const descEl = document.createElement('div');
     descEl.className = 't-desc editable';
     descEl.contentEditable = 'true';
     descEl.textContent = item.desc && item.desc.trim() ? item.desc : '';
-    middle.appendChild(descEl);
+    bodyRow.appendChild(descEl);
 
-    // Image area (right, small square)
+    // Right column
+    const rightCol = document.createElement('div');
+    rightCol.className = 't-right-col';
+
+    // Image (top of right col)
     const imgArea = document.createElement('div');
     imgArea.className = 't-img-area';
     const directUrl = convertDriveUrl(item.img);
@@ -1274,24 +1277,25 @@ function buildLargeTag(item, theme = 'bw') {
     } else {
         imgArea.appendChild(makePlaceholder());
     }
-    middle.appendChild(imgArea);
-    contentArea.appendChild(middle);
-    div.appendChild(contentArea);
+    rightCol.appendChild(imgArea);
 
-    // ④ Prices (bottom)
-    const priceSection = document.createElement('div');
-    priceSection.className = 't-prices';
+    // Prices (bottom of right col, stacked: 定價 → 限定價)
+    const priceStack = document.createElement('div');
+    priceStack.className = 't-price-stack';
     if (item.original && item.original.trim()) {
         const origRow = document.createElement('div');
         origRow.className = 't-orig-row';
         origRow.innerHTML = `<span class="t-label-sm">定價</span><span class="t-original">${esc(item.original)}</span>`;
-        priceSection.appendChild(origRow);
+        priceStack.appendChild(origRow);
     }
     const saleRow = document.createElement('div');
     saleRow.className = 't-sale-row';
-    saleRow.innerHTML = `<span class="t-label-sm">售價</span><span class="t-sale">${esc(item.sale)}</span>`;
-    priceSection.appendChild(saleRow);
-    div.appendChild(priceSection);
+    saleRow.innerHTML = `<span class="t-label-sm">限定價</span><span class="t-sale">${esc(item.sale)}</span>`;
+    priceStack.appendChild(saleRow);
+    rightCol.appendChild(priceStack);
+
+    bodyRow.appendChild(rightCol);
+    div.appendChild(bodyRow);
 
     return div;
 }
